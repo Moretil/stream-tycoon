@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Stream Tycoon — RPG Creator (Endless Prestige Update)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@400;600;800&family=Roboto+Mono:wght@500;700&display=swap');
+
+:root{
+  --bg:#0D0B1A; --panel:#15102A; --panel2:#1E163B; --border:#332555;
+  --twitch-color:#9146FF; --tiktok-color:#FE2C55; --tg-color:#2AABEE;     
+  --gold:#FFE600; --red:#FF4466; --emerald:#00FF9D; --magenta:#FF2A85; --text:#E0E0FF; --muted:#8877AA;
+  
+  --font-header: 'Unbounded', sans-serif;
+  --font-main: 'Inter', sans-serif;
+  --font-num: 'Roboto Mono', monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-main);font-size:14px;min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;user-select:none;-webkit-user-select:none}button:disabled{opacity:.4;cursor:not-allowed}
+
+/* ЦВЕТОВЫЕ ТЕМЫ */
+body.theme-stream{--theme-color:var(--twitch-color); --theme-glow:rgba(145,70,255,0.4);}
+body.theme-tiktok{--theme-color:var(--tiktok-color); --theme-glow:rgba(254,44,85,0.4);}
+body.theme-tg{--theme-color:var(--tg-color); --theme-glow:rgba(42,171,238,0.4);}
+
+#app{width:100%;max-width:540px;min-height:100vh;margin:auto;background:linear-gradient(180deg,#141028 0%,#0D0B1A 100%);border-left:2px solid var(--border);border-right:2px solid var(--border);padding-bottom:24px;box-shadow:0 0 50px var(--theme-glow)}
+
+/* TOP HUD */
+.top{padding:8px 10px;display:grid;grid-template-columns:repeat(4,1fr) 30px;gap:6px;border-bottom:2px solid var(--border);position:sticky;top:0;background:rgba(13,11,26,0.95);backdrop-filter:blur(4px);z-index:10}
+.stat{background:var(--panel);border:1px solid #332555;padding:6px 4px;text-align:center;border-radius:4px;box-shadow:inset 0 0 0 1px #000}
+.stat b{display:block;font-size:14px;font-family:var(--font-num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px currentColor}
+.stat small{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-family:var(--font-header);font-weight:600;}
+.sound-btn{background:var(--panel);border:1px solid #332555;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;}
+
+.stream-hud{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#0D0B1A;border-bottom:1px solid #2A1F4A;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;font-family:var(--font-header);}
+.live-dot{display:inline-block;width:10px;height:10px;background:var(--red);border-radius:50%;margin-right:6px;box-shadow:0 0 8px var(--red);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+.hero{padding:10px 14px;text-align:center}
+.rank{font-weight:800;font-size:16px;color:var(--theme-color);text-shadow:0 0 10px var(--theme-color);font-family:var(--font-header);margin-bottom:6px;text-transform:uppercase;}
+.popbar,.xpbar{height:10px;border:2px solid #332555;background:#05030A;margin:6px 0;position:relative;border-radius:4px;overflow:hidden}
+.popfill{height:100%;background:var(--theme-color);transition:.2s;box-shadow:0 0 10px var(--theme-color)}
+.xpfill{height:100%;background:var(--gold);transition:.2s;box-shadow:0 0 10px var(--gold)}
+.popnums{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;font-family:var(--font-num)}
+
+/* RPG BLOCK (Skills) */
+.rpg{margin:0 10px 8px;padding:10px;background:var(--panel);border:1px solid var(--border);border-radius:4px;box-shadow:2px 2px 0 #000}
+.rpg-head{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:8px;font-family:var(--font-header);}
+.lvl{font-weight:800;color:var(--gold);font-size:16px;font-family:var(--font-header);}
+.sp-badge { background: var(--emerald); color: #000; padding: 2px 8px; border-radius:10px; font-weight:800; font-size:11px; box-shadow: 0 0 10px var(--emerald); font-family:var(--font-num);}
+
+.skills-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.skill-card {
+  border: 2px solid var(--border);
+  background: var(--panel2);
+  padding: 8px 4px;
+  border-radius: 6px;
+  text-align: center;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+}
+.skill-card.can-upgrade {
+  border-color: var(--emerald);
+  background: rgba(0, 255, 157, 0.1);
+  box-shadow: 0 0 10px rgba(0, 255, 157, 0.3);
+  animation: pulseGlow 1.5s infinite alternate;
+}
+@keyframes pulseGlow {
+  0% { box-shadow: 0 0 5px rgba(0, 255, 157, 0.3); }
+  100% { box-shadow: 0 0 15px rgba(0, 255, 157, 0.6); }
+}
+.skill-card.can-upgrade:active { transform: scale(0.95); }
+.skill-icon { font-size: 20px; margin-bottom: 4px; }
+.skill-name { font-size: 9px; font-weight: 800; color: #fff; margin-bottom: 2px; font-family:var(--font-header); text-transform:uppercase;}
+.skill-lvl { font-size: 12px; color: var(--gold); font-weight: 800; font-family: var(--font-num); }
+.skill-desc { font-size: 9px; color: var(--emerald); font-weight: 600; margin-top: 4px; line-height: 1.2; text-align: center; }
+.skill-plus { position: absolute; top: -6px; right: -6px; background: var(--emerald); color: #000; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; box-shadow: 0 0 10px var(--emerald); opacity: 0; transition: 0.2s; }
+.skill-card.can-upgrade .skill-plus { opacity: 1; }
+
+.energy{margin:0 10px 8px;position:relative}
+.energy-head{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;font-weight:600;font-family:var(--font-header);}
+.energybar{height:14px;background:#05030A;border:2px solid #332555;margin-top:4px;position:relative;overflow:hidden;border-radius:4px}
+.energyfill{height:100%;background:linear-gradient(90deg, #0088aa, var(--theme-color));box-shadow:0 0 15px var(--theme-color);transition:width .1s linear}
+.energy-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;font-family:var(--font-num)}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px}
+.tab{border:2px solid var(--border);background:var(--panel);padding:10px 2px;text-align:center;font-size:10px;font-weight:800;transition:all .1s;text-transform:uppercase;font-family:var(--font-header);border-radius:4px}
+.tab.active{background:var(--panel2);border-color:var(--theme-color);color:var(--theme-color);text-shadow:0 0 8px var(--theme-color);box-shadow:inset 0 0 15px rgba(0,0,0,0.5), 0 0 10px var(--theme-glow)}
+
+/* ===== МУЛЬТИ-СЦЕНА ===== */
+.main-layout{display:flex;gap:8px;padding:0 10px;height:200px;margin-bottom:10px}
+.stage-container{flex:1;position:relative;background:#0A0814;border:2px solid var(--border);border-radius:4px;box-shadow:4px 4px 0 #000;overflow:hidden}
+.side-widget{width:110px;display:flex;flex-direction:column;gap:4px}
+
+.scene{width:100%;height:100%;position:relative;image-rendering:pixelated;overflow:hidden;transition:filter .3s}
+.scene.streaming{box-shadow:inset 0 0 40px var(--theme-color); animation: scenePulse 1s infinite alternate}
+@keyframes scenePulse {0%{filter:brightness(1);}100%{filter:brightness(1.15);}}
+
+/* ОБЩИЕ ЭЛЕМЕНТЫ СЦЕНЫ */
+.bg-floor{position:absolute;bottom:0;left:0;right:0;height:50px;background:repeating-linear-gradient(90deg,#151025 0 15px,#110c1e 15px 30px);border-top:3px solid #251a3f;z-index:2;box-shadow: inset 0 10px 15px rgba(0,0,0,0.8)}
+.desk{position:absolute;bottom:45px;left:50%;transform:translateX(-50%);width:180px;height:10px;background:#3D2954;border:2px solid #1A112B;border-bottom:none;z-index:5;box-shadow:0 5px 0 #251a3f, 0 8px 10px rgba(0,0,0,0.6)}
+.desk::after{content:"";position:absolute;bottom:-20px;left:10px;right:10px;height:20px;background:#2E1E42;border:2px solid #1A112B;border-top:none;border-radius:0 0 4px 4px}
+
+/* ПЕРСОНАЖ */
+.character{position:absolute;bottom:55px;left:50%;transform:translateX(-50%);width:48px;height:64px;z-index:10;transition:transform .1s}
+.character.typing{animation:charType 0.2s infinite}
+@keyframes charType{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-1px)}}
+
+.c-head{position:absolute;top:0;left:12px;width:24px;height:24px;background:#FFD1B3;border:2px solid #000;z-index:2;border-radius:4px}
+.c-hair{position:absolute;top:-4px;left:10px;width:28px;height:10px;background:#2E2138;border:2px solid #000;border-bottom:none;z-index:3;border-radius:6px 6px 0 0}
+.c-eye{position:absolute;top:8px;width:4px;height:6px;background:#000;z-index:4;border-radius:2px}
+.c-eye.l{left:16px}
+.c-eye.r{right:16px}
+.c-mouth{position:absolute;bottom:4px;left:20px;width:8px;height:2px;background:#000;z-index:4}
+
+.c-torso{position:absolute;top:22px;left:8px;width:32px;height:28px;background:#3A2A5E;border:2px solid #000;z-index:1;border-radius:4px 4px 0 0}
+.c-jacket{position:absolute;top:22px;left:8px;width:8px;height:28px;background:var(--theme-color);border:2px solid #000;border-right:none;z-index:2}
+.c-jacket.r{left:auto;right:8px;border-left:none;border-right:2px solid #000}
+.c-legs{position:absolute;top:50px;left:12px;width:24px;height:12px;background:#1A1533;border:2px solid #000;z-index:0}
+
+/* Наушники */
+.eq-headphones{position:absolute;top:-6px;left:6px;width:32px;height:24px;z-index:12;display:none}
+.hp-band{position:absolute;top:0;left:4px;width:24px;height:12px;border:3px solid #111;border-bottom:none;border-radius:12px 12px 0 0}
+.hp-cup-l{position:absolute;top:10px;left:0;width:6px;height:14px;background:#222;border:2px solid #000;border-radius:2px;box-shadow:inset 1px 0 0 var(--theme-color), 0 0 8px var(--theme-color)}
+.hp-cup-r{position:absolute;top:10px;right:0;width:6px;height:14px;background:#222;border:2px solid #000;border-radius:2px;box-shadow:inset -1px 0 0 var(--theme-color), 0 0 8px var(--theme-color)}
+
+/* --- СЦЕНА TWITCH --- */
+.twitch-bg{position:absolute;inset:0;background:radial-gradient(circle at 70% 80%, #2a1f4a 0%, #0A0814 100%);z-index:0}
+.twitch-window{position:absolute;top:15px;left:15px;width:60px;height:40px;background:#050308;border:3px solid #332555;z-index:1;box-shadow: inset 0 0 10px #000}
+.twitch-window::after{content:"";position:absolute;bottom:0;left:0;right:0;height:60%;background:linear-gradient(180deg, transparent, var(--twitch-color));opacity:0.2}
+.monitor-main{position:absolute;bottom:55px;right:calc(50% - 80px);width:50px;height:35px;background:#0f0c17;border:2px solid #444;z-index:4;border-radius:3px;box-shadow: 0 0 25px var(--theme-glow)}
+.monitor-screen{position:absolute;inset:2px;background:#0A0814;overflow:hidden;border:1px solid #000;border-radius:2px}
+.monitor-screen::after{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,0.1) 3px 4px);opacity:0.8;background-color:var(--twitch-color);mix-blend-mode:overlay}
+.monitor-side{position:absolute;bottom:55px;right:calc(50% - 115px);width:25px;height:30px;background:#0f0c17;border:2px solid #444;z-index:4;border-radius:3px;box-shadow: 0 0 15px var(--theme-glow)}
+.monitor-side::after{content:"";position:absolute;inset:2px;background:var(--twitch-color);opacity:0.3}
+.mic{position:absolute;bottom:55px;right:calc(50% - 20px);width:4px;height:30px;background:#555;border:1px solid #000;z-index:6;transform:rotate(-15deg);transform-origin:bottom}
+.mic::after{content:"";position:absolute;top:-8px;left:-4px;width:12px;height:12px;background:#222;border:1px solid #000;border-radius:50%}
+
+/* --- СЦЕНА TIKTOK --- */
+.tiktok-bg{position:absolute;inset:0;background:radial-gradient(circle at 30% 80%, #3a1520 0%, #0A0814 100%);z-index:0}
+.ring-light{position:absolute;bottom:55px;right:calc(50% - 80px);width:40px;height:40px;border-radius:50%;border:4px solid var(--tiktok-color);z-index:4;box-shadow: 0 0 30px var(--tiktok-color), inset 0 0 15px var(--tiktok-color)}
+.ring-light::after{content:"";position:absolute;bottom:-40px;left:16px;width:4px;height:40px;background:#333}
+.phone-tripod{position:absolute;bottom:55px;right:calc(50% - 35px);width:16px;height:30px;background:#111;border:2px solid var(--tiktok-color);z-index:6;border-radius:3px}
+.phone-tripod::after{content:"";position:absolute;bottom:-25px;left:5px;width:2px;height:25px;background:#333}
+.phone-tripod::before{content:"";position:absolute;top:4px;left:2px;width:8px;height:14px;background:var(--tiktok-color);opacity:0.5;border-radius:1px}
+
+/* --- СЦЕНА TELEGRAM --- */
+.tg-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 80%, #102a3a 0%, #0A0814 100%);z-index:0}
+.laptop{position:absolute;bottom:55px;right:calc(50% - 70px);width:45px;height:30px;background:#111;border:2px solid #555;z-index:4;border-radius:3px;transform:skewX(-10deg)}
+.laptop::after{content:"";position:absolute;bottom:-6px;left:-10px;width:65px;height:6px;background:#333;border:1px solid #000;border-radius:2px}
+.laptop-screen{position:absolute;inset:2px;background:var(--tg-color);opacity:0.4}
+.books{position:absolute;bottom:55px;left:calc(50% - 80px);width:20px;height:25px;background:#2A5A3A;border:2px solid #000;z-index:4;box-shadow: inset -4px 0 0 #1A3A2A}
+.books::after{content:"";position:absolute;bottom:-6px;left:2px;width:24px;height:6px;background:#8B4513;border:2px solid #000}
+.coffee-cup{position:absolute;bottom:55px;right:calc(50% - 20px);width:8px;height:10px;background:#fff;border:2px solid #000;z-index:6;border-radius:0 0 3px 3px}
+
+/* ВИДЖЕТ СПРАВА */
+.widget-box{background:#0D0B1A;border:2px solid var(--border);padding:4px;font-size:9px;display:flex;flex-direction:column;flex:1;overflow:hidden;box-shadow:inset 0 0 10px #000;border-radius:4px}
+.widget-title{font-family:var(--font-header);font-size:8px;color:var(--muted);margin-bottom:4px;text-align:center;border-bottom:1px solid var(--border);padding-bottom:4px;text-transform:uppercase;font-weight:600;}
+.chat-container{display:flex; flex-direction:column; gap:2px; overflow-y:hidden; flex:1; justify-content:flex-end;}
+.chat-msg{color:#fff;padding:2px 0;border-bottom:1px solid #222;font-size:8px; animation:fadeIn 0.3s; word-wrap:break-word; font-family:var(--font-main)}
+.chat-msg .usr{color:var(--theme-color);font-weight:600;}
+.chat-msg .sys{color:var(--gold);font-weight:700;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.phone-screen{width:100%;flex:1;background:#000;border:1px solid #333;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:5px;margin-bottom:5px;overflow:hidden}
+.tiktok-heart{color:var(--tiktok-color);font-size:14px;animation:floatHeart 1.5s infinite linear; position:absolute; bottom:10px; right:10px; opacity:0;}
+@keyframes floatHeart{0%{transform:translateY(0) scale(0.5);opacity:1}100%{transform:translateY(-50px) scale(1.2);opacity:0}}
+
+/* Кнопки */
+.actions{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;padding:0 10px;margin-top:10px}
+.action-btn{border:2px solid var(--theme-color);background:#111;color:var(--theme-color);padding:12px 4px;font-weight:800;font-size:10px;text-transform:uppercase;box-shadow:2px 2px 0 #000;transition:all .1s;position:relative;overflow:hidden;text-align:center;font-family:var(--font-header);z-index:1;border-radius:4px}
+.action-btn::after{content:'';position:absolute;left:0;top:0;height:100%;width:var(--progress, 0%);background:rgba(255,255,255,0.15);z-index:-1;transition:width 0.1s linear}
+.action-btn:active:not(:disabled){transform:translate(2px, 2px);box-shadow:0 0 0 #000}
+.action-btn:disabled{filter:grayscale(1)}
+.action-btn.click{--theme-color:var(--gold);color:var(--gold);border-color:var(--gold)}
+.action-btn.inv{--theme-color:var(--emerald);color:var(--emerald);border-color:var(--emerald)}
+.action-btn.ach{--theme-color:#FFB347;color:#FFB347;border-color:#FFB347}
+
+/* Секции */
+.section{padding:0 10px}
+.section-title{font-family:var(--font-header);font-size:11px;font-weight:800;margin:14px 0 8px;color:var(--theme-color);text-transform:uppercase;text-shadow:0 0 5px var(--theme-color)}
+.card{background:var(--panel);border:1px solid var(--border);padding:8px;margin-bottom:6px;display:flex;align-items:center;gap:8px;box-shadow:2px 2px 0 #000;border-radius:4px}
+.card-main{flex:1;min-width:0}
+.card-title{font-weight:700;font-size:12px;color:#fff;font-family:var(--font-header)}
+.card-desc{color:var(--muted);font-size:10px;margin-top:2px}
+.buy{border:2px solid var(--emerald);background:#051a10;color:var(--emerald);padding:6px 8px;font-size:11px;font-weight:800;min-width:70px;box-shadow:2px 2px 0 #000;text-transform:uppercase;border-radius:4px;font-family:var(--font-num)}
+.buy:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 #000}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.box{background:var(--panel);border:1px solid var(--border);padding:8px;box-shadow:2px 2px 0 #000;border-radius:4px}
+.box small{font-size:9px;color:var(--muted);text-transform:uppercase;font-weight:600;font-family:var(--font-header)}
+.box b{font-size:14px;color:var(--theme-color);font-family:var(--font-num);margin-top:4px;display:inline-block;font-weight:700;}
+.hint{margin-top:6px;padding:8px;border:1px dashed var(--border);color:var(--muted);font-size:10px;line-height:1.4;border-radius:4px}
+
+/* Модалки */
+.overlay{position:fixed;inset:0;background:rgba(5,3,10,0.9);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.overlay.open{display:flex}
+.modal{width:100%;max-width:380px;background:var(--panel);border:2px solid var(--theme-color);padding:14px;box-shadow:0 0 0 4px #000, 0 0 30px var(--theme-color);animation:pop .2s ease-out;border-radius:6px}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+.modal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.modal-icon{font-size:24px}
+.modal-title{font-weight:800;font-size:14px;flex:1;color:#fff;font-family:var(--font-header);line-height:1.4}
+.modal-desc{color:var(--text);font-size:12px;line-height:1.4;margin-bottom:10px}
+.mbtn{border:1px solid var(--border);background:var(--panel2);padding:10px;text-align:left;font-weight:700;font-size:12px;margin-bottom:6px;box-shadow:2px 2px 0 #000;transition:all .1s;width:100%;border-radius:4px}
+.mbtn:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 #000}
+.mbtn small{display:block;font-weight:400;color:var(--muted);font-size:10px;margin-top:2px}
+.mbtn.good{border-color:var(--emerald);color:var(--emerald);background:#051a10}
+.mbtn.bad{border-color:var(--red);color:var(--red);background:#1a0508}
+.mbtn.gold{border-color:var(--gold);color:var(--gold);background:#1a1a05}
+
+/* Ачивки */
+.ach-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto;padding-right:4px}
+.ach-item{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border);border-radius:4px;background:var(--panel2);opacity:0.5;transition:0.2s}
+.ach-item.unlocked{opacity:1;border-color:var(--gold);background:rgba(255,230,0,0.1);box-shadow:0 0 10px rgba(255,230,0,0.2)}
+.ach-icon{font-size:20px}
+.ach-info{flex:1}
+.ach-title{font-weight:700;font-size:12px;color:#fff;font-family:var(--font-header)}
+.ach-desc{font-size:10px;color:var(--muted)}
+
+/* БИФЫ */
+.bif-container { margin: 10px 0; position: relative; }
+.bif-track { width: 100%; height: 24px; background: #05030A; border: 2px solid var(--border); position: relative; overflow: hidden; border-radius:4px }
+.bif-zone { position: absolute; top: 0; height: 100%; background: rgba(0, 255, 157, 0.2); border-left: 2px solid var(--emerald); border-right: 2px solid var(--emerald); z-index: 1; }
+.bif-cursor { position: absolute; top: 0; width: 6px; height: 100%; background: var(--red); box-shadow: 0 0 10px var(--red); z-index: 2; transform: translateX(-50%); border-radius:2px}
+.bif-stats { display: flex; justify-content: space-between; font-size:11px; font-weight: 600; margin-bottom: 5px; color: var(--muted); font-family:var(--font-header)}
+.hit-text { color: var(--emerald); text-shadow: 0 0 5px var(--emerald); font-family:var(--font-num)}
+.miss-text { color: var(--red); text-shadow: 0 0 5px var(--red); font-family:var(--font-num)}
+.bif-btn { width: 100%; padding: 12px; background: #111; border: 2px solid var(--theme-color); color: var(--theme-color); font-family: var(--font-header); font-size: 12px; font-weight:800; cursor: pointer; box-shadow: 0 3px 0 #000; text-align: center; transition: all 0.1s; border-radius:4px; text-transform:uppercase;}
+.bif-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #000; }
+
+/* Инвентарь */
+.inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inv-item{border:1px solid var(--border);background:var(--panel2);padding:10px;text-align:center;font-size:11px;cursor:pointer;transition:all .1s;box-shadow:2px 2px 0 #000;border-radius:4px}
+.inv-item.equipped{border-color:var(--emerald);background:#051a10}
+.inv-item .ic{font-size:24px;margin-bottom:4px;display:block}
+.inv-item .nm{font-weight:bold;color:#fff;font-family:var(--font-header);font-size:10px;}
+.inv-item .ds{font-size:9px;color:var(--muted);margin-top:2px}
+.inv-empty{grid-column:span 2;text-align:center;color:var(--muted);font-size:12px;padding:20px}
+
+/* Конверт, Тосты */
+.envelope{position:fixed;right:14px;bottom:14px;z-index:40;width:50px;height:50px;background:var(--panel);border:2px solid var(--theme-color);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;box-shadow:3px 3px 0 #000;transition:all .1s;border-radius:6px}
+.envelope:hover{transform:translateY(-2px);box-shadow:3px 5px 0 #000, 0 0 15px var(--theme-color)}
+.envelope .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;background:var(--red);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #000;border-radius:10px;font-family:var(--font-num)}
+.envelope.hidden{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--gold);color:var(--gold);padding:10px 16px;z-index:2000;opacity:0;pointer-events:none;transition:.2s;font-weight:700;font-size:12px;box-shadow:0 0 20px var(--gold);border-radius:6px;text-align:center;font-family:var(--font-header)}
+.toast.show{opacity:1;bottom:30px}
+
+@keyframes floatUp {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-30px); opacity: 0; }
+}
+</style>
+</head>
+<body class="theme-stream">
+<div id="app">
+  
+  <div class="top">
+    <div class="stat"><small>Популярность</small><b id="subs" style="color:var(--theme-color)">0</b></div>
+    <div class="stat"><small>Баланс</small><b id="money" style="color:var(--gold)">$0</b></div>
+    <div class="stat"><small>Репутация</small><b id="rep">50</b><small id="repStatus" style="color:var(--muted)">Нейтрал</small></div>
+    <div class="stat"><small>Доход</small><b id="income" style="color:var(--emerald)">$0/с</b></div>
+    <div class="sound-btn" id="muteBtn" title="Звук">🔊</div>
+  </div>
+
+  <div class="stream-hud">
+    <span><i class="live-dot"></i> LIVE <span id="stream-timer">00:00:00</span></span>
+    <span>Зрителей: <span id="viewers-hud" style="color:var(--theme-color)">0</span></span>
+  </div>
+
+  <div class="hero">
+    <div class="rank" id="rank">НОУНЕЙМ</div>
+    <div class="popbar"><div class="popfill" id="popfill" style="width:0%"></div></div>
+  </div>
+
+  <div class="rpg">
+    <div class="rpg-head">
+      <span>УРОВЕНЬ <b class="lvl" id="level">1</b></span>
+      <span id="sp-display" style="display:none;">Свободно: <span class="sp-badge" id="sp">1</span></span>
+    </div>
+    <div class="xpbar"><div class="xpfill" id="xpfill" style="width:0%"></div></div>
+    
+    <div class="skills-container">
+      <div class="skill-card" id="skill-content" onclick="skill('content')">
+        <div class="skill-plus">+</div>
+        <div class="skill-icon">🧠</div>
+        <div class="skill-name">Контент</div>
+        <div class="skill-lvl" id="lvl-content">0</div>
+        <div class="skill-desc">+5% аудитории</div>
+      </div>
+      <div class="skill-card" id="skill-management" onclick="skill('management')">
+        <div class="skill-plus">+</div>
+        <div class="skill-icon">💼</div>
+        <div class="skill-name">Менеджмент</div>
+        <div class="skill-lvl" id="lvl-management">0</div>
+        <div class="skill-desc">+10 эн., +реген</div>
+      </div>
+      <div class="skill-card" id="skill-media" onclick="skill('media')">
+        <div class="skill-plus">+</div>
+        <div class="skill-icon">📢</div>
+        <div class="skill-name">Медиа</div>
+        <div class="skill-lvl" id="lvl-media">0</div>
+        <div class="skill-desc">+5% дох., +биф</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="energy">
+    <div class="energy-head"><span>⚡ ЭНЕРГИЯ</span><span id="energy-text-label">0/100</span></div>
+    <div class="energybar">
+      <div class="energyfill" id="energyfill" style="width:0%"></div>
+      <div class="energy-text" id="energy-text-hud">0 / 100</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" data-branch="stream">Twitch</button>
+    <button type="button" class="tab" data-branch="tiktok">TikTok</button>
+    <button type="button" class="tab" data-branch="tg">Telegram</button>
+  </div>
+
+  <div class="main-layout">
+    <div class="stage-container">
+      <div class="scene" id="scene">
+        
+        <div class="bg-floor"></div>
+        
+        <div class="twitch-bg scene-bg" id="bg-stream">
+            <div class="twitch-window"></div>
+        </div>
+        <div class="tiktok-bg scene-bg" id="bg-tiktok" style="display:none"></div>
+        <div class="tg-bg scene-bg" id="bg-tg" style="display:none"></div>
+
+        <div class="twitch-only scene-items" id="items-stream">
+            <div class="monitor-main"><div class="monitor-screen"></div></div>
+            <div class="monitor-side"></div>
+            <div class="mic"></div>
+        </div>
+
+        <div class="tiktok-only scene-items" id="items-tiktok" style="display:none">
+            <div class="ring-light"></div>
+            <div class="phone-tripod"></div>
+        </div>
+
+        <div class="tg-only scene-items" id="items-tg" style="display:none">
+            <div class="laptop"><div class="laptop-screen"></div></div>
+            <div class="books"></div>
+            <div class="coffee-cup"></div>
+        </div>
+
+        <div class="desk"></div>
+        
+        <div class="character" id="char-obj">
+          <div class="c-hair"></div>
+          <div class="c-head">
+            <div class="c-eye l"></div>
+            <div class="c-eye r"></div>
+            <div class="c-mouth"></div>
+          </div>
+          <div class="c-legs"></div>
+          <div class="c-torso"></div>
+          <div class="c-jacket"></div>
+          <div class="c-jacket r"></div>
+          
+          <div class="eq-headphones" id="eq-headphones">
+            <div class="hp-band"></div><div class="hp-cup-l"></div><div class="hp-cup-r"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    
+    <div class="side-widget" id="side-widget"></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="action-btn" id="mainAction">СТРИМ</button>
+    <button type="button" class="action-btn click" id="clickAction">⚡ ЗАРЯД</button>
+    <button type="button" class="action-btn ach" id="achBtn">🏆 АЧИВКИ</button>
+  </div>
+  
+  <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap: 6px; padding: 6px 10px;">
+      <button type="button" class="action-btn inv" id="invBtn">🎒 СТИЛЬ</button>
+      <button type="button" class="action-btn" id="storyBtn" style="--theme-color: #FFB347; color: #FFB347; border-color: #FFB347;">📖 СЮЖЕТ</button>
+      <button type="button" class="action-btn" id="rebrandBtn" style="--theme-color: #b67cff; color: #b67cff; border-color: #b67cff; display:none;">🌌 РЕБРЕНД</button>
+  </div>
+
+  <div class="section">
+    <div class="summary" style="margin-top:8px;">
+      <div class="box"><small>Ранг ветки</small><br><b id="branchRank">Ноунейм</b></div>
+      <div class="box"><small id="branchMetricLabel">Ср. онлайн</small><br><b id="branchSubs">0</b></div>
+    </div>
+    
+    <div class="section-title">Улучшения</div>
+    <div id="upgrades"></div>
+    
+    <div class="section-title">Квесты</div>
+    <div id="quests"></div>
+  </div>
+</div>
+
+<div class="envelope hidden" id="envelope" title="Входящие">✉️<span class="badge" id="envBadge">0</span></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal">
+    <div class="modal-head">
+      <div class="modal-icon" id="mIcon">🎲</div>
+      <div class="modal-title" id="mTitle">Событие</div>
+    </div>
+    <div class="modal-desc" id="mDesc"></div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-actions" id="mActions"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// --- БЕЗОПАСНЫЙ ЗВУКОВОЙ ДВИЖОК ---
+let audioCtx;
+let isMuted = false;
+
+function initAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch(e) {}
+}
+
+function playSound(type) {
+  try {
+    if (!audioCtx || isMuted) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+
+    if (type === 'click') {
+      osc.type = 'square'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+      gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now); osc.stop(now + 0.05);
+    } else if (type === 'coin') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(800, now); osc.frequency.setValueAtTime(1200, now + 0.1);
+      gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now); osc.stop(now + 0.2);
+    } else if (type === 'success') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(554, now + 0.1); osc.frequency.setValueAtTime(659, now + 0.2);
+      gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(100, now + 0.2);
+      gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now); osc.stop(now + 0.2);
+    }
+  } catch(e) {}
+}
+
+// --- ОСНОВНОЙ КОД ИГРЫ ---
+const RANKS=[
+  ['НОУНЕЙМ','⚫',0,100,'Тебя пока никто не знает'],
+  ['НАЧИНАЮЩИЙ','⚪',100,1000,'Появились первые постоянные зрители'],
+  ['ИЗВЕСТНЫЙ','🔵',1000,10000,'У тебя уже есть своё имя'],
+  ['ПОПУЛЯРНЫЙ','🟢',10000,50000,'Тебя начинают узнавать вне своей ниши'],
+  ['МЕДИЙНЫЙ','🟣',50000,250000,'Ты стал заметной фигурой'],
+  ['ЗВЕЗДА','🟠',250000,1000000,'Большая аудитория и возможности'],
+  ['СУПЕРЗВЕЗДА','🔴',1000000,5000000,'Миллионы знают твоё имя'],
+  ['МИРОВАЯ ЗВЕЗДА','🏆',5000000,10000000,'Ты вышел на мировой уровень'],
+  ['ЛЕГЕНДА','👑',10000000,null,'Ты стал легендой']
+];
+
+const B={
+  stream:{
+    label:'Twitch',icon:'🔴',baseM:100,baseS:5,baseCost:40, metric:'Ср. онлайн',popConv:20, desc:'Стабильный рост через эфиры.',
+    rankNames:['Ноунейм-стример','Начинающий','Известный','Популярный','Топ-стример','Медийный','Суперзвезда','Мировая звезда','Легенда'],
+    rankThresholds:[0,50,200,1000,5000,25000,100000,500000,2000000],
+    up:[
+      ['Микрофон','+25% дохода',120,1.25,'money',0],['Вебкамера','+20% онлайна',450,1.2,'subs',0],
+      ['Свет в студии','+30% дохода',1800,1.3,'money',0],['Модераторы','+25% онлайна',7000,1.25,'subs',0],
+      ['Донат-алерты','+40% дохода',30000,1.4,'money',0],['Хороший ПК','+30% онлайна',100000,1.3,'subs',0],
+      ['Удобное кресло','-5 к цене стрима',250000,1,'energy_cost',0],['Кофемашина','+0.5 к пасс. регену',800000,1,'energy_regen',0],
+      ['Продюсер','+60% дохода',400000,1.6,'money',50],['Второй стример','+40% онлайна',1500000,1.4,'subs',55]
+    ]
+  },
+  tiktok:{
+    label:'TikTok',icon:'🟣',baseM:40,baseS:5000,baseCost:30, metric:'Просмотры',popConv:0.05, desc:'Вирусная ветка. Огромные цифры.',
+    rankNames:['Ноунейм-креатор','Начинающий','Известный','Популярный','Топ-креатор','Мега-креатор','Суперзвезда','Мировая звезда','Легенда'],
+    rankThresholds:[0,10000,100000,1000000,10000000,100000000,1000000000,10000000000,100000000000],
+    up:[
+      ['Смартфон','+30% просмотров',90,1.3,'subs',0],['Монтаж','+40% дохода',350,1.4,'money',0],
+      ['Свет и фон','+50% просмотров',1400,1.5,'subs',0],['Монтажёр','+60% дохода',6000,1.6,'money',0],
+      ['Тренд-аналитик','+80% просмотров',25000,1.8,'subs',0],['Вирусный хук','+100% просмотров',80000,2.0,'subs',0],
+      ['Кольцевая лампа','+2 к энергии за тап',200000,1,'energy_tap',0],['Энергетики','+0.5 к пасс. регену',600000,1,'energy_regen',0],
+      ['Продакшн','+100% дохода',350000,2.0,'money',45],['Продвижение','+150% просмотров',1200000,2.5,'subs',50]
+    ]
+  },
+  tg:{
+    label:'Telegram',icon:'🔵',baseM:55,baseS:100,baseCost:35, metric:'Подписчики',popConv:2, desc:'Лояльная аудитория и медиа.',
+    rankNames:['Ноунейм-канал','Маленький','Известный','Популярный','Топ-канал','Медиа','Большое медиа','Мировое медиа','Легенда'],
+    rankThresholds:[0,1000,5000,25000,100000,500000,2000000,10000000,50000000],
+    up:[
+      ['Оформление','+25% подписчиков',100,1.25,'subs',0],['Контент-план','+35% дохода',400,1.35,'money',0],
+      ['Эксклюзивы','+40% подписчиков',1600,1.4,'subs',0],['Редактор','+50% дохода',7000,1.5,'money',0],
+      ['Рекламный менеджер','+70% дохода',30000,1.7,'money',0],['Коллаборации','+50% подписчиков',100000,1.5,'subs',0],
+      ['Планировщик','-5 к цене поста',250000,1,'energy_cost',0],['Умный график','+0.5 к пасс. регену',800000,1,'energy_regen',0],
+      ['Медиасеть','+100% подписчиков',400000,2.0,'subs',50],['Отдел продаж','+150% дохода',1500000,2.5,'money',60]
+    ]
+  }
+};
+
+const ITEMS_DB = {
+  headphones: { id:'headphones', name:'Наушники', icon:'🎧', desc:'+5% ауд.', type:'head', stat:'subs', val:1.05 },
+  plant:      { id:'plant',      name:'Растение', icon:'🪴', desc:'+0.5 реп/с', type:'desk', stat:'rep', val:0.5 },
+  mic:        { id:'mic',        name:'Микрофон', icon:'🎙️', desc:'+10% дох.', type:'desk', stat:'money', val:1.1 },
+  coffee:     { id:'coffee',     name:'Кофе', icon:'☕', desc:'+15 макс. эн.', type:'desk', stat:'max_energy', val:15 },
+  cat:        { id:'cat',        name:'Кот', icon:'🐈', desc:'+10% дох.', type:'desk', stat:'money', val:1.1 },
+  poster:     { id:'poster',     name:'Постер Doge', icon:'🖼️', desc:'+10% ауд.', type:'wall', stat:'subs', val:1.1 },
+  energy:     { id:'energy',     name:'Энергетик', icon:'🥤', desc:'+0.5 рег/с', type:'desk', stat:'regen', val:0.5 },
+  chair:      { id:'chair',      name:'Кресло за 300к', icon:'💺', desc:'-5 к цене', type:'desk', stat:'cost', val:5 }
+};
+
+const ACHIEVEMENTS = [
+  { id:'first_tap', title:'Тыкать пальцем в небо', desc:'Сделай первый заряд', icon:'👆', reward:100, check:s=>s.totalTaps>=1 },
+  { id:'first_stream', title:'Я в эфире', desc:'Проведи первый стрим', icon:'🎥', reward:200, check:s=>s.quests.stream>=1 },
+  { id:'first_tiktok', title:'Танцы под трек', desc:'Сними первый ролик', icon:'💃', reward:200, check:s=>s.quests.tiktok>=1 },
+  { id:'first_tg', title:'Длиннопост', desc:'Напиши первый пост', icon:'📝', reward:200, check:s=>s.quests.tg>=1 },
+  { id:'mom_coffee', title:'Мамин сынок', desc:'Прими кофе от мамы', icon:'☕', reward:500, check:s=>s.inventory.includes('coffee') },
+  { id:'scam_success', title:'Бизнесмен', desc:'Согласись на схему от скамера', icon:'💸', reward:1000, check:s=>s.scamCount>=1 },
+  { id:'bif_win', title:'Шоу адун', desc:'Выиграй биф у токсика', icon:'⚔️', reward:300, check:s=>s.bifWins>=1 && s.lastBifToxic===true },
+  { id:'bif_lose', title:'Получил по щам', desc:'Проиграй биф', icon:'🤕', reward:100, check:s=>s.bifLoses>=1 },
+  { id:'broke', title:'Бомж', desc:'Потрать все деньги в ноль', icon:'🥺', reward:50, check:s=>s.money===0 && s.quests.stream>0 },
+  { id:'rich', title:'Илон Маск', desc:'Заработай $1,000,000', icon:'🚀', reward:10000, check:s=>s.money>=1000000 },
+  { id:'pop_1000', title:'Ты кто такой?', desc:'Набери 1000 популярности', icon:'👽', reward:500, check:s=>s.popularity>=1000 },
+  { id:'rep_100', title:'Святой', desc:'Достигни 100 репутации', icon:'😇', reward:2000, check:s=>s.rep>=100 },
+  { id:'rep_0', title:'Токсик', desc:'Упади до 0 репутации', icon:'🤡', reward:500, check:s=>s.rep<=0 },
+  { id:'stream_10', title:'Долгожитель', desc:'Проведи 10 стримов', icon:'⏱️', reward:1000, check:s=>s.quests.stream>=10 },
+  { id:'viral', title:'В трендах', desc:'Слови вирусный ролик', icon:'🔥', reward:1500, check:s=>s.viralCount>=1 },
+  { id:'all_items', title:'Барахольщик', desc:'Собери 5 предметов', icon:'📦', reward:2000, check:s=>s.inventory.length>=5 },
+  { id:'upg_10', title:'Прокачан', desc:'Купи 10 улучшений', icon:'🔧', reward:500, check:s=>s.totalUpgrades>=10 },
+  { id:'click_100', title:'Кликер', desc:'Сделай 100 зарядок', icon:'🖱️', reward:300, check:s=>s.totalTaps>=100 },
+  { id:'fiasco', title:'Это фиаско, братан', desc:'Проиграй 3 бифа', icon:'📉', reward:300, check:s=>s.bifLoses>=3 },
+  { id:'auf', title:'АУФ', desc:'Надень кота на стол', icon:'🐈', reward:500, check:s=>s.equipped.desk==='cat' },
+  { id:'ignore_king', title:'Я не я, и хата не моя', desc:'Проигнорируй 5 сообщений', icon:'📵', reward:400, check:s=>s.ignoredMsgs>=5 },
+  { id:'tinkoff', title:'Инвестор из Тинькофф', desc:'Согласись на 3 схемы скамеров', icon:'🧢', reward:2000, check:s=>s.scamCount>=3 },
+  { id:'no_life', title:'Дед инсайд', desc:'Наиграй 10 минут', icon:'🛋️', reward:1000, check:s=>s.streamTime>=600 },
+  { id:'papich_ok', title:'Папич одобряет', desc:'Выиграй биф у Папича', icon:'👑', reward:1500, check:s=>s.bifWinsPapich>=1 },
+  { id:'streamer_year', title:'Стример года', desc:'Достигни 10 000 популярности', icon:'🗿', reward:3000, check:s=>s.popularity>=10000 },
+  { id:'tiktok_million', title:'Клип-миллионер', desc:'1 000 000 просмотров в TikTok', icon:'🎥', reward:2000, check:s=>s.branchSubs.tiktok>=1000000 },
+  { id:'goose_300', title:'Гусь за 300', desc:'Заработай суммарно $10,000', icon:'🏦', reward:1000, check:s=>s.totalEarned>=10000 },
+  { id:'ok_boomer', title:'Окей, бумер', desc:'Достигни 20 уровня', icon:'👑', reward:5000, check:s=>s.level>=20 }
+];
+
+const STORY = [
+  { id: 1, title: 'Глава 1: С чего всё началось', 
+    desc: 'Ты сидишь в комнате, на столе стоит старая кружка. Ты решаешь запустить свой первый стрим, чтобы доказать всем, что ты не просто ноунейм.',
+    req: s => s.quests.stream >= 1, reward: '🎁 100$',
+    apply: () => { state.money += 100; showToast('Сюжет: +$100'); } },
+  { id: 2, title: 'Глава 2: Первый хейтер', 
+    desc: 'В чате появился ToxicBoi. Он пишет, что твой контент скучный. Что будешь делать?',
+    req: s => s.popularity >= 10, choices: [
+      { label: 'Ответить ему (Биф)', apply: () => { state.popularity += 50; state.rep -= 5; showToast('+популярность, -реп'); } },
+      { label: 'Забанить (Игнор)', apply: () => { state.rep += 5; showToast('+репутация'); } }
+    ]},
+  { id: 3, title: 'Глава 3: Зов Тиктока', 
+    desc: 'Твой друг скидывает видео: «Бро, тут можно словить миллион просмотров за 15 секунд». Ты решаешь попробовать.',
+    req: s => s.quests.stream >= 3, reward: '🎁 +1 к навыку Контент',
+    apply: () => { state.skills.content += 1; showToast('+1 к навыку Контент'); } }
+];
+
+let state = {
+  money:0, rep:50, energy:50, maxEnergy:100, popularity:0,
+  branchSubs:{stream:0,tiktok:0,tg:0},
+  levels:{stream:{},tiktok:{},tg:{}},
+  active:'stream', level:1, xp:0, sp:0,
+  skills:{content:0,management:0,media:0},
+  quests:{stream:0,tiktok:0,tg:0},
+  streamTime:0,
+  inventory: ['mic'],
+  equipped: { head:null, desk:'mic', wall:null },
+  lastTap: 0, actionEndTime: 0,
+  achievements: [], totalTaps: 0, scamCount: 0, bifWins: 0, bifLoses: 0, viralCount: 0, totalUpgrades: 0,
+  ignoredMsgs: 0, totalEarned: 0, bifWinsPapich: 0, lastBifToxic: false, storyIndex: 0,
+  
+  // НОВЫЕ ПОЛЯ ДЛЯ ПРЕСТИЖА
+  legacyPoints: 0,
+  legacyUpgrades: { income: 0, energy: 0, tap: 0 },
+  rebrands: 0
+};
+
+try {
+  let s = JSON.parse(localStorage.getItem('stream_tycoon_rpg_v16'));
+  if(s) {
+    state = {...state, ...s};
+    if(!state.inventory) state.inventory = [];
+    if(!state.equipped) state.equipped = { head:null, desk:null, wall:null };
+    if(!state.achievements) state.achievements = [];
+    if(!state.legacyUpgrades) state.legacyUpgrades = { income: 0, energy: 0, tap: 0 };
+  }
+} catch(e){}
+state.eventActive = false;
+state.lastTap = 0;
+state.actionEndTime = 0;
+
+const fmt = n => n>=1e12?(n/1e12).toFixed(1)+'T':n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':Math.floor(n);
+const save = () => localStorage.setItem('stream_tycoon_rpg_v16', JSON.stringify(state));
+const rank = n => { let r=RANKS[0],i=0; RANKS.forEach((x,j)=>{if(n>=x[2]){r=x;i=j}}); return {r,i}; };
+const branchRankIndex = (branch,value) => { let th=B[branch].rankThresholds; let i=0; for(let j=0;j<th.length;j++){if(value>=th[j])i=j;} return i; };
+const repStatus = r => { if(r<=20)return{t:'Токсик',c:'var(--red)'}; if(r<=40)return{t:'Спорный',c:'#FFaa00'}; if(r<=60)return{t:'Нейтрал',c:'var(--muted)'}; if(r<=80)return{t:'Уважаемый',c:'var(--emerald)'}; return{t:'Легенда',c:'var(--gold)'}; };
+const repMult = () => { let r=state.rep; if(r<=20)return 0.6; if(r<=40)return 0.8; if(r<=60)return 1.0; if(r<=80)return 1.2; return 1.5; };
+
+function getMaxEnergy() {
+  let base = 100 + (state.skills.management * 10) + (state.legacyUpgrades.energy * 20);
+  Object.values(state.equipped).forEach(id => {
+    if(id && ITEMS_DB[id] && ITEMS_DB[id].stat === 'max_energy') base += ITEMS_DB[id].val;
+  });
+  return base;
+}
+function getRegen() {
+  let regen = 0.5 + (state.skills.management * 0.2) + (state.legacyUpgrades.energy * 0.1);
+  Object.values(state.equipped).forEach(id => {
+    if(id && ITEMS_DB[id] && ITEMS_DB[id].stat === 'regen') regen += ITEMS_DB[id].val;
+  });
+  let b = B[state.active];
+  b.up.forEach((u,i) => { if(u[4] === 'energy_regen' && (state.levels[state.active][i]||0) > 0) regen += 0.5; });
+  return regen;
+}
+function getActionCost() {
+  let cost = B[state.active].baseCost;
+  Object.values(state.equipped).forEach(id => {
+    if(id && ITEMS_DB[id] && ITEMS_DB[id].stat === 'cost') cost -= ITEMS_DB[id].val;
+  });
+  let b = B[state.active];
+  b.up.forEach((u,i) => { if(u[4] === 'energy_cost' && (state.levels[state.active][i]||0) > 0) cost -= 5; });
+  return Math.max(10, cost);
+}
+function getTapEnergy() {
+  let tap = 15 + (state.legacyUpgrades.tap * 5);
+  let b = B[state.active];
+  b.up.forEach((u,i) => { if(u[4] === 'energy_tap' && (state.levels[state.active][i]||0) > 0) tap += 2; });
+  return tap;
+}
+
+function doAction(){
+  try {
+    let now = Date.now();
+    if(state.eventActive || now < state.actionEndTime) return;
+    let cost = getActionCost();
+    if(state.energy < cost) { playSound('error'); showToast('❌ Мало энергии!'); return; }
+    
+    state.energy -= cost;
+    state.actionEndTime = now + 4000;
+    playSound('success');
+    
+    let b=B[state.active];
+    let sm=mult(state.active,'subs')*(1+state.skills.content*.05)*getItemMult('subs');
+    let mm=mult(state.active,'money')*(1+state.skills.media*.05);
+    
+    let money=Math.floor(b.baseM*mm*repMult()*getItemMult('money'));
+    let metric=Math.floor(b.baseS*sm);
+    let viral=false;
+    
+    if(state.active==='tiktok'&&Math.random()<.17){metric*=5;money*=3;viral=true;showToast('🔥 ВИРУС!')}
+    else if(state.active==='stream'&&Math.random()<.08){metric*=2;money*=2;showToast('🎬 КЛИП ЗАЛЕТЕЛ!')}
+    else if(state.active==='tg'&&Math.random()<.1){metric*=2;money*=2;showToast('📢 ПОСТ РАЗЛЕТЕЛСЯ!')}
+    
+    if(viral) state.viralCount++;
+    state.money+=money;
+    state.totalEarned+=money;
+    state.branchSubs[state.active]+=metric;
+    let popGain=Math.floor(metric*b.popConv*getItemMult('pop'));
+    state.popularity+=popGain;
+    state.rep=Math.min(100,state.rep+(viral?1:.1)+getItemMult('rep')-1);
+    state.quests[state.active]++;
+    gainXP(20+Math.floor(popGain/10));
+    checkAchievements();
+    save();render();
+  } catch(e) { console.error(e); }
+}
+
+function clicker(){
+  try {
+    let now = Date.now();
+    if(state.eventActive || now - state.lastTap < 1500) return; 
+    state.lastTap = now;
+    playSound('click');
+    let tapEnergy = getTapEnergy();
+    state.totalTaps++;
+    
+    if(state.energy < state.maxEnergy) {
+      state.energy = Math.min(state.maxEnergy, state.energy + tapEnergy);
+      let s = document.getElementById('scene');
+      let el = document.createElement('div');
+      el.className = 'float-msg msg-cyan';
+      el.textContent = '+' + tapEnergy + '⚡';
+      el.style.left = (30 + Math.random()*60) + '%';
+      el.style.bottom = '80px';
+      el.style.position = 'absolute';
+      el.style.color = 'var(--theme-color)';
+      el.style.fontWeight = 'bold';
+      el.style.animation = 'floatUp 1s forwards';
+      s.appendChild(el);
+      setTimeout(()=>{ if(el.parentNode) el.remove(); }, 1000);
+    }
+    checkAchievements();
+    save();render();
+  } catch(e) { console.error(e); }
+}
+
+function buy(i){
+  try {
+    if(state.eventActive)return;
+    let b=state.active,u=B[state.active].up[i],l=state.levels[b][i]||0;
+    if(l >= 30) { showToast('Максимальный уровень!'); return; }
+    let c = Math.floor(u[2] * Math.pow(1.25, l) + (l * l * 50)); 
+    if(u[5]&&state.rep<u[5]){showToast('🔒 Нужна репутация '+u[5]);return}
+    if(state.money<c)return;
+    playSound('coin');
+    state.money-=c;state.levels[b][i]=l+1;
+    state.totalUpgrades++;
+    gainXP(15);showToast('⬆ Куплено: '+u[0]);
+    checkAchievements();
+    save();render();
+  } catch(e) { console.error(e); }
+}
+
+function skill(k){
+  try {
+    if(state.sp<=0) { showToast('❌ Нет свободных очков!'); return; }
+    state.sp--;
+    state.skills[k]++;
+    playSound('success');
+    
+    let msg = '';
+    if(k==='content') msg = '🧠 Контент: +5% к аудитории!';
+    if(k==='management') msg = '💼 Менеджмент: +10 к макс. энергии и +0.2 к регену!';
+    if(k==='media') msg = '📢 Медиа: +5% к доходу и +3% к шансу в бифах!';
+    
+    showToast(msg);
+    checkAchievements();
+    save();render();
+  } catch(e) { console.error(e); }
+}
+
+function mult(b,type){let m=1;B[b].up.forEach((u,i)=>{let l=state.levels[b][i]||0;if(u[4]===type)m*=Math.pow(u[3],l)});return m}
+function income(){
+  let total=0;
+  Object.keys(B).forEach(b=>{total+=B[b].baseM*.04*mult(b,'money')});
+  let legacyMult = 1 + (state.legacyUpgrades.income * 0.25); // +25% за уровень
+  return Math.floor(total*(1+state.skills.management*.05)*repMult()*getItemMult('money') * legacyMult);
+}
+function gainXP(n){state.xp+=n;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.sp++;showToast('⬆ УРОВЕНЬ '+state.level+'! +1 очко навыка'); playSound('success');}}
+
+function getItemMult(statName) {
+  let m = 1;
+  Object.values(state.equipped).forEach(itemId => {
+    if(itemId && ITEMS_DB[itemId]) {
+      let it = ITEMS_DB[itemId];
+      if(it.stat === statName) m *= it.val;
+    }
+  });
+  return m;
+}
+
+function addItem(itemId){
+  if(!state.inventory.includes(itemId)){
+    state.inventory.push(itemId);
+    showToast('🎁 Получен предмет: '+ITEMS_DB[itemId].name);
+    checkAchievements();
+    save();
+  }
+}
+
+function toggleItem(itemId, slot){
+  if(state.equipped[slot] === itemId) state.equipped[slot] = null;
+  else state.equipped[slot] = itemId;
+  playSound('click');
+  checkAchievements();
+  save();render();
+  if(document.getElementById('overlay').classList.contains('open')) openInventory();
+}
+
+function openInventory() {
+  eventActiveFlag = true; state.eventActive = true;
+  let ov = document.getElementById('overlay'); ov.classList.add('open');
+  let modal = document.getElementById('modal'); modal.className = 'modal';
+  document.getElementById('mIcon').textContent = '🎒';
+  document.getElementById('mTitle').textContent = 'Инвентарь';
+  document.getElementById('mDesc').textContent = 'Надень предметы для баффов.';
+  document.getElementById('mBody').innerHTML = ''; document.getElementById('mActions').innerHTML = '';
+  
+  let grid = document.createElement('div'); grid.className = 'inv-grid';
+  if(state.inventory.length === 0) {
+    grid.innerHTML = '<div class="inv-empty">Пока пусто. Получай подарки!</div>';
+  } else {
+    state.inventory.forEach(id => {
+      let it = ITEMS_DB[id];
+      let isEq = state.equipped[it.type] === id;
+      let d = document.createElement('div');
+      d.className = 'inv-item ' + (isEq ? 'equipped' : '');
+      d.innerHTML = `<span class="ic">${it.icon}</span><div class="nm">${it.name}</div><div class="ds">${it.desc}</div>`;
+      d.onclick = () => toggleItem(id, it.type);
+      grid.appendChild(d);
+    });
+  }
+  document.getElementById('mBody').appendChild(grid);
+  
+  let b = document.createElement('button'); b.type='button'; b.className='mbtn gold'; b.style.marginTop='12px'; b.textContent='Закрыть';
+  b.onclick = () => { document.getElementById('overlay').classList.remove('open'); eventActiveFlag=false; state.eventActive=false; save(); render(); };
+  document.getElementById('mActions').appendChild(b);
+}
+
+function openAchievements() {
+  eventActiveFlag = true; state.eventActive = true;
+  let ov = document.getElementById('overlay'); ov.classList.add('open');
+  let modal = document.getElementById('modal'); modal.className = 'modal';
+  document.getElementById('mIcon').textContent = '🏆';
+  document.getElementById('mTitle').textContent = 'Зал Славы';
+  document.getElementById('mDesc').textContent = `Открыто: ${state.achievements.length} / ${ACHIEVEMENTS.length}`;
+  document.getElementById('mBody').innerHTML = ''; document.getElementById('mActions').innerHTML = '';
+  
+  let list = document.createElement('div'); list.className = 'ach-list';
+  ACHIEVEMENTS.forEach(ach => {
+    let isUnlocked = state.achievements.includes(ach.id);
+    let d = document.createElement('div');
+    d.className = 'ach-item ' + (isUnlocked ? 'unlocked' : '');
+    d.innerHTML = `
+      <div class="ach-icon">${isUnlocked ? ach.icon : '🔒'}</div>
+      <div class="ach-info">
+        <div class="ach-title">${ach.title}</div>
+        <div class="ach-desc">${ach.desc}</div>
+      </div>
+    `;
+    list.appendChild(d);
+  });
+  document.getElementById('mBody').appendChild(list);
+  
+  let b = document.createElement('button'); b.type='button'; b.className='mbtn gold'; b.style.marginTop='12px'; b.textContent='Закрыть';
+  b.onclick = () => { document.getElementById('overlay').classList.remove('open'); eventActiveFlag=false; state.eventActive=false; save(); render(); };
+  document.getElementById('mActions').appendChild(b);
+}
+
+function openStory() {
+  eventActiveFlag = true; state.eventActive = true;
+  let ov = document.getElementById('overlay'); ov.classList.add('open');
+  let modal = document.getElementById('modal'); modal.className = 'modal';
+  document.getElementById('mIcon').textContent = '📖';
+  document.getElementById('mTitle').textContent = 'Сюжет кампании';
+  document.getElementById('mDesc').textContent = 'Твой путь от ноунейма до легенды.';
+  document.getElementById('mBody').innerHTML = ''; document.getElementById('mActions').innerHTML = '';
+
+  let currentStoryIndex = state.storyIndex || 0;
+  
+  if (currentStoryIndex >= STORY.length) {
+    document.getElementById('mBody').innerHTML = '<div class="modal-desc" style="text-align:center; color:var(--gold); font-weight:bold;">Продолжение следует...</div>';
+  } else {
+    let chapter = STORY[currentStoryIndex];
+    let isUnlocked = chapter.req(state);
+
+    let body = document.createElement('div');
+    body.innerHTML = `
+      <h3 style="color:var(--gold); margin-bottom:10px; font-family:var(--font-header)">${chapter.title}</h3>
+      <p style="font-size:12px; line-height:1.4; margin-bottom:15px;">${chapter.desc}</p>
+    `;
+    document.getElementById('mBody').appendChild(body);
+
+    if (!isUnlocked) {
+      let btn = document.createElement('button'); btn.type='button'; btn.className='mbtn'; btn.disabled = true;
+      btn.innerHTML = '🔒 Заблокировано<small>Выполни условия для продолжения</small>';
+      document.getElementById('mActions').appendChild(btn);
+    } else {
+      if (chapter.choices) {
+        chapter.choices.forEach(choice => {
+          let btn = document.createElement('button'); btn.type='button'; btn.className='mbtn good';
+          btn.innerHTML = choice.label;
+          btn.onclick = () => {
+            choice.apply();
+            state.storyIndex++;
+            finishEvent('Глава пройдена!');
+          };
+          document.getElementById('mActions').appendChild(btn);
+        });
+      } else {
+        let btn = document.createElement('button'); btn.type='button'; btn.className='mbtn gold';
+        btn.innerHTML = 'Забрать награду';
+        btn.onclick = () => {
+          chapter.apply();
+          state.storyIndex++;
+          finishEvent('Глава пройдена!');
+        };
+        document.getElementById('mActions').appendChild(btn);
+      }
+    }
+  }
+
+  let closeBtn = document.createElement('button'); closeBtn.type='button'; closeBtn.className='mbtn'; closeBtn.style.marginTop='10px'; closeBtn.textContent='Закрыть';
+  closeBtn.onclick = () => { document.getElementById('overlay').classList.remove('open'); eventActiveFlag=false; state.eventActive=false; save(); render(); };
+  document.getElementById('mActions').appendChild(closeBtn);
+}
+
+// --- СИСТЕМА РЕБРЕНДИНГА ---
+function checkRebrand() {
+  let btn = document.getElementById('rebrandBtn');
+  if (state.popularity >= 100000) {
+    btn.style.display = 'block';
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+function openRebrandMenu() {
+  eventActiveFlag = true; state.eventActive = true;
+  let ov = document.getElementById('overlay'); ov.classList.add('open');
+  let modal = document.getElementById('modal'); modal.className = 'modal';
+  document.getElementById('mIcon').textContent = '🌌';
+  document.getElementById('mTitle').textContent = 'Ребрендинг (Престиж)';
+  
+  let pointsToEarn = Math.floor(Math.pow(state.popularity / 100000, 0.8) * 10);
+  if (pointsToEarn < 1) pointsToEarn = 1;
+
+  document.getElementById('mDesc').innerHTML = `
+    <div style="font-size:12px; line-height:1.4; margin-bottom:10px;">
+      Ты можешь сбросить весь свой прогресс (деньги, уровни, ветки), чтобы начать заново, но получить <b>Очки Наследия</b>.
+    </div>
+    <div style="background:var(--panel2); padding:10px; border-radius:4px; text-align:center; margin-bottom:10px;">
+      Ты получишь: <b style="color:var(--emerald); font-size:16px;">${pointsToEarn} 🌌</b>
+    </div>
+  `;
+  
+  document.getElementById('mBody').innerHTML = ''; document.getElementById('mActions').innerHTML = '';
+  
+  // Магазин вечных улучшений
+  let shop = document.createElement('div');
+  shop.innerHTML = `
+    <div class="card" style="margin-top:10px;">
+      <div class="card-main">
+        <div class="card-title">💰 Доход +25%</div>
+        <div class="card-desc">Текущий бонус: +${state.legacyUpgrades.income * 25}%</div>
+      </div>
+      <button class="buy" onclick="buyLegacy('income')">${Math.pow(2, state.legacyUpgrades.income)} 🌌</button>
+    </div>
+    <div class="card">
+      <div class="card-main">
+        <div class="card-title">⚡ Макс. Энергия +20</div>
+        <div class="card-desc">Текущий бонус: +${state.legacyUpgrades.energy * 20}</div>
+      </div>
+      <button class="buy" onclick="buyLegacy('energy')">${Math.pow(2, state.legacyUpgrades.energy)} 🌌</button>
+    </div>
+    <div class="card">
+      <div class="card-main">
+        <div class="card-title">👆 Энергия за тап +5</div>
+        <div class="card-desc">Текущий бонус: +${state.legacyUpgrades.tap * 5}</div>
+      </div>
+      <button class="buy" onclick="buyLegacy('tap')">${Math.pow(2, state.legacyUpgrades.tap)} 🌌</button>
+    </div>
+  `;
+  document.getElementById('mBody').appendChild(shop);
+
+  let acts = document.getElementById('mActions');
+  
+  let b1 = document.createElement('button'); b1.type='button'; b1.className='mbtn bad';
+  b1.innerHTML = '🌌 Сделать ребрендинг<small>Сбросить прогресс и получить очки</small>';
+  b1.onclick = () => {
+    if(confirm('Ты уверен? Весь прогресс (кроме ачивок и наследия) будет сброшен.')) {
+      state.legacyPoints += pointsToEarn;
+      state.rebrands++;
+      
+      // Сброс прогресса
+      state.money = 0;
+      state.popularity = 0;
+      state.level = 1;
+      state.xp = 0;
+      state.sp = 0;
+      state.rep = 50;
+      state.energy = 50;
+      state.skills = {content:0,management:0,media:0};
+      state.levels = {stream:{},tiktok:{},tg:{}};
+      state.branchSubs = {stream:0,tiktok:0,tg:0};
+      state.inventory = ['mic'];
+      state.equipped = { head:null, desk:'mic', wall:null };
+      state.quests = {stream:0,tiktok:0,tg:0};
+      
+      showToast('🌌 Ребрендинг завершен! Получено ' + pointsToEarn + ' очков.');
+      playSound('success');
+      
+      document.getElementById('overlay').classList.remove('open');
+      eventActiveFlag=false; state.eventActive=false;
+      save(); render();
+    }
+  };
+  acts.appendChild(b1);
+
+  let b2 = document.createElement('button'); b2.type='button'; b2.className='mbtn';
+  b2.innerHTML = 'Закрыть';
+  b2.onclick = () => {
+    document.getElementById('overlay').classList.remove('open');
+    eventActiveFlag=false; state.eventActive=false;
+    save(); render();
+  };
+  acts.appendChild(b2);
+}
+
+function buyLegacy(type) {
+  let cost = Math.pow(2, state.legacyUpgrades[type]);
+  if (state.legacyPoints >= cost) {
+    state.legacyPoints -= cost;
+    state.legacyUpgrades[type]++;
+    playSound('coin');
+    showToast('Улучшение куплено!');
+    openRebrandMenu(); // Обновляем меню
+  } else {
+    playSound('error');
+    showToast('Не хватает очков наследия!');
+  }
+}
+
+function checkAchievements() {
+  ACHIEVEMENTS.forEach(ach => {
+    if(!state.achievements.includes(ach.id) && ach.check(state)) {
+      state.achievements.push(ach.id);
+      state.money += ach.reward;
+      showToast(`🏆 Ачивка: ${ach.title}! +$${ach.reward}`);
+      playSound('success');
+      save();
+    }
+  });
+  checkRebrand();
+}
+
+let lastWidgetBranch = '';
+
+function scene(){
+  document.getElementById('bg-stream').style.display = state.active === 'stream' ? 'block' : 'none';
+  document.getElementById('bg-tiktok').style.display = state.active === 'tiktok' ? 'block' : 'none';
+  document.getElementById('bg-tg').style.display = state.active === 'tg' ? 'block' : 'none';
+
+  document.getElementById('items-stream').style.display = state.active === 'stream' ? 'block' : 'none';
+  document.getElementById('items-tiktok').style.display = state.active === 'tiktok' ? 'block' : 'none';
+  document.getElementById('items-tg').style.display = state.active === 'tg' ? 'block' : 'none';
+
+  document.getElementById('eq-headphones').style.display = state.equipped.head === 'headphones' ? 'block' : 'none';
+  
+  document.body.className = 'theme-'+state.active;
+  
+  let char = document.getElementById('char-obj');
+  let sc = document.getElementById('scene');
+  if(Date.now() < state.actionEndTime) {
+    char.classList.add('typing');
+    sc.classList.add('streaming');
+  } else {
+    char.classList.remove('typing');
+    sc.classList.remove('streaming');
+  }
+
+  if (lastWidgetBranch !== state.active) {
+    changeWidget();
+    lastWidgetBranch = state.active;
+  }
+}
+
+function changeWidget() {
+  const widget = document.getElementById('side-widget');
+  if(state.active === 'tiktok') {
+    widget.innerHTML = `
+      <div class="widget-box">
+        <div class="widget-title">TIKTOK</div>
+        <div class="phone-screen" id="tt-screen">
+          <div style="font-size:9px;color:#fff;margin-top:10px;text-align:center;">ПРОСМОТРЫ<br><span style="color:var(--theme-color);font-size:14px" id="tt-views">0</span></div>
+        </div>
+      </div>
+    `;
+  } else {
+    widget.innerHTML = `
+      <div class="widget-box">
+        <div class="widget-title">${state.active==='stream'?'ЧАТ':'КОММЕНТЫ'}</div>
+        <div class="chat-container" id="chat-container"></div>
+      </div>
+    `;
+    addChatMsg('System', 'Подключено...', false);
+  }
+}
+
+function addChatMsg(user, text, isDonate=false) {
+  if(state.active === 'tiktok') return;
+  const container = document.getElementById('chat-container');
+  if(!container) return;
+  let el = document.createElement('div'); el.className = 'chat-msg';
+  if(isDonate) el.innerHTML = `<span class="sys">DONATE:</span> ${text}`;
+  else el.innerHTML = `<span class="usr">${user}:</span> ${text}`;
+  container.appendChild(el);
+  if(container.children.length > 6) container.removeChild(container.firstChild);
+}
+
+function spawnWidgetMsg() {
+  if(state.eventActive) return;
+  if(state.active === 'tiktok') {
+    let screen = document.getElementById('tt-screen');
+    if(!screen) return;
+    let heart = document.createElement('div');
+    heart.className = 'tiktok-heart';
+    heart.textContent = ['❤️','🔥','👍'][Math.floor(Math.random()*3)];
+    heart.style.right = (10 + Math.random()*60) + 'px';
+    heart.style.animationDuration = (1 + Math.random()) + 's';
+    screen.appendChild(heart);
+    setTimeout(()=>{ if(heart.parentNode) heart.remove(); }, 1500);
+    let v = document.getElementById('tt-views');
+    if(v) v.textContent = fmt(state.branchSubs.tiktok);
+  } else {
+    const msgs = {
+      stream: ['+ зритель','PogChamp','+ донат $5','LUL','класс','OMEGALUL','KEKW'],
+      tg: ['Крутой пост!','👍','Ждём ещё!','Огонь 🔥','+реакция','Топ контент']
+    };
+    let txt = msgs[state.active][Math.floor(Math.random()*msgs[state.active].length)];
+    if(Math.random() < 0.15) {
+      let amt = Math.floor(Math.random() * 50) + 10;
+      addChatMsg('Donate', '+$' + amt, true);
+      playSound('coin');
+      state.money += amt; state.rep = Math.min(100, state.rep+0.5); save();
+    } else {
+      addChatMsg('User' + Math.floor(Math.random()*99), txt, false);
+    }
+  }
+}
+
+const LIFE_EVENTS = [
+  {id:'mom', title:'Мама зашла', desc:'Принесла кое-что.', icon:'👩',
+   variants:[
+     {label:'Принять', desc:'Кофе (+15 макс энергии)', apply:()=>{ addItem('coffee'); return '☕ Кофе получен!'; }},
+     {label:'Отказаться', desc:'Без изменений', apply:()=>'Ок.'}
+   ]},
+  {id:'sick', title:'Заболел', desc:'Температура 38.5.', icon:'🤒',
+   variants:[
+     {label:'Стримить', desc:'-20 энергии, но +аудитория', apply:()=>{state.energy=Math.max(0,state.energy-20);state.rep=Math.max(0,state.rep-5);let s=Math.floor(state.popularity*.05+40);state.popularity+=s;state.branchSubs[state.active]+=Math.floor(s/B[state.active].popConv);return'+аудитория'}},
+     {label:'Лечиться', desc:'+репутация', apply:()=>{state.rep=Math.min(100,state.rep+3);return'Лечение...'}}
+   ]},
+  {id:'poison', title:'Отравился', desc:'Шаурма была плохой идеей.', icon:'🤢', mini:'reaction',
+   applyWin:()=>{state.rep=Math.min(100,state.rep+2);return'✅ +2 реп'}, 
+   applyLose:()=>{state.energy=Math.max(0,state.energy-15);state.rep=Math.max(0,state.rep-6);return'💀 -15 энергии'}},
+  {id:'cat', title:'Кот на клавиатуре', desc:'Кот лег на клавиатуру.', icon:'🐈', mini:'reaction',
+   applyWin:()=>{ addItem('cat'); return '🐈 Кот остался у тебя! (+10% дох)'; },
+   applyLose:()=>{ return 'Кот ушел гулять.'; }},
+  {id:'power', title:'Отключили свет', desc:'Пробки выбило. Стрим прерван.', icon:'💡',
+   variants:[
+     {label:'Проверить пробки', desc:'-10 энергии, но без потерь', apply:()=>{state.energy=Math.max(0,state.energy-10);return'Свет восстановлен!'}},
+     {label:'Пойти спать', desc:'+5 репутации, но -деньги', apply:()=>{state.rep=Math.min(100,state.rep+5);let m=Math.floor(income()*10+50);state.money=Math.max(0,state.money-m);return'Отдохнул, но потерял $'+fmt(m)}}
+   ]},
+  {id:'neighbors', title:'Соседи стучат', desc:'Жалуются на шум. Полиция уже едет?', icon:'🚪',
+   variants:[
+     {label:'Сделать тише', desc:'-доход, +репутация', apply:()=>{state.rep=Math.min(100,state.rep+2);let m=Math.floor(income()*20+50);state.money=Math.max(0,state.money-m);return'Тише! -$'+fmt(m)+', +2 реп'}},
+     {label:'Продолжать', desc:'+аудитория, -репутация', apply:()=>{let s=Math.floor(state.popularity*.04+30);state.popularity+=s;state.branchSubs[state.active]+=Math.floor(s/B[state.active].popConv);state.rep=Math.max(0,state.rep-6);return'Шумно! +аудитория, -6 реп'}}
+   ]},
+  {id:'pirate', title:'Пиратский софт', desc:'Скачал взломанный монтаж. Вирус?', icon:'💻', mini:'reaction',
+   applyWin:()=>{let m=Math.floor(income()*20+50);state.money+=m;return'Повезло! +$'+fmt(m)}, 
+   applyLose:()=>{state.rep=Math.max(0,state.rep-5);let m=Math.floor(income()*20+50);state.money=Math.max(0,state.money-m);return'Вирус! -реп, -$'+fmt(m)}},
+  {id:'ice_bucket', title:'Челлендж', desc:'Тебя номинировали на челлендж с водой.', icon:'🧊',
+   variants:[
+     {label:'Облиться', desc:'+аудитория, -энергия', apply:()=>{let s=Math.floor(state.popularity*.08+50);state.popularity+=s;state.branchSubs[state.active]+=Math.floor(s/B[state.active].popConv);state.energy=Math.max(0,state.energy-30);return'Мокрый! +аудитория, -30 энергии'}},
+     {label:'Отказаться', desc:'-репутация', apply:()=>{state.rep=Math.max(0,state.rep-5);return'-5 реп'}}
+   ]},
+  {id:'dream_donate', title:'Донат на мечту', desc:'Фанат кинул 10000$, но просит взамен...', icon:'💸',
+   variants:[
+     {label:'Взять', desc:'+деньги, -репутация', apply:()=>{state.money+=10000;state.rep=Math.max(0,state.rep-10);return'+$10,000, -10 реп'}},
+     {label:'Отказаться', desc:'+репутация', apply:()=>{state.rep=Math.min(100,state.rep+5);return'+5 реп'}}
+   ]}
+];
+
+const MEDIA_EVENTS = [
+  {id:'booster', title:'Бустер пишет', desc:'Просит прорекламировать наушники.', icon:'🎧',
+   variants:[
+     {label:'Взять', desc:'Наушники (+5% аудитории)', apply:()=>{ addItem('headphones'); return '🎧 Наушники получены!'; }},
+     {label:'Отказ', desc:'+2 репутации', apply:()=>{state.rep=Math.min(100,state.rep+2);return'+2 реп'}}
+   ]},
+  {id:'raid', title:'Рейд', desc:'Чат заполнили токсики.', icon:'💀',
+   variants:[
+     {label:'Ответить', desc:'+аудитория, -реп', apply:()=>{let s=Math.floor(state.popularity*.06+30);state.popularity+=s;state.branchSubs[state.active]+=Math.floor(s/B[state.active].popConv);state.rep=Math.max(0,state.rep-6);return'+аудитория'}},
+     {label:'Мьют', desc:'-аудитория, +реп', apply:()=>{let s=Math.floor(state.popularity*.02+10);state.popularity=Math.max(0,state.popularity-s);state.rep=Math.min(100,state.rep+1);return'Мут.'}}
+   ]},
+  {id:'clip', title:'Клип в трендах', desc:'Алгоритм продвинул ролик.', icon:'🎬', mini:'reaction',
+   applyWin:()=>{let s=Math.floor(state.popularity*.12+50);state.popularity+=s;state.branchSubs[state.active]+=Math.floor(s/B[state.active].popConv);state.viralCount++;return'🔥 Вирус!'}, 
+   applyLose:()=>'😐 Упустил'},
+  {id:'doge', title:'Постер Doge', desc:'Нашел старый постер на барахолке.', icon:'🖼️',
+   variants:[
+     {label:'Повесить', desc:'+10% аудитории', apply:()=>{ addItem('poster'); return '🖼️ Постер Doge получен!'; }},
+     {label:'Продать', desc:'+$500', apply:()=>{state.money+=500;playSound('coin');return'+$500'}}
+   ]},
+  {id:'ddos', title:'Ддос-атака', desc:'Сайт не выдержал нагрузки.', icon:'🛡️', mini:'reaction',
+   applyWin:()=>{state.rep=Math.min(100,state.rep+4);return'🛡️ Атака отбита! +4 репутации'}, 
+   applyLose:()=>{let m=Math.floor(income()*30+100);state.money=Math.max(0,state.money-m);state.rep=Math.max(0,state.rep-5);return'💀 Сайт упал. -$'+fmt(m)+', -5 реп'}},
+  {id:'award', title:'Приглашение на премию', desc:'Тебя номинировали на «Стример года».', icon:'🏆',
+   variants:[
+     {label:'Пойти', desc:'+аудитория, +репутация', apply:()=>{let s=Math.floor(state.popularity*.15+100);state.popularity+=s;state.branchSubs[state.active]+=Math.floor(s/B[state.active].popConv);state.rep=Math.min(100,state.rep+5);return'🏆 +аудитория, +5 реп'}},
+     {label:'Игнорировать', desc:'Сохранил энергию', apply:()=>{state.energy=Math.min(state.maxEnergy, state.energy+20);return'+20 энергии'}}
+   ]}
+];
+
+let eventActiveFlag = false;
+let nextEventAt = Date.now() + 45000;
+
+function scheduleEvent(){ nextEventAt = Date.now() + (45000 + Math.random()*30000); }
+function maybeEvent(){
+  if(eventActiveFlag || Date.now() < nextEventAt) return;
+  let pool = Math.random() < 0.6 ? LIFE_EVENTS : MEDIA_EVENTS;
+  let ev = pool[Math.floor(Math.random()*pool.length)];
+  openEvent(ev);
+}
+
+function openEvent(ev) {
+  try {
+    eventActiveFlag = true; state.eventActive = true;
+    playSound('success');
+    let ov = document.getElementById('overlay'); ov.classList.add('open');
+    let modal = document.getElementById('modal'); modal.className = 'modal event-risk';
+    document.getElementById('mIcon').textContent = ev.icon;
+    document.getElementById('mTitle').textContent = ev.title;
+    document.getElementById('mDesc').textContent = ev.desc;
+    document.getElementById('mBody').innerHTML = ''; document.getElementById('mActions').innerHTML = '';
+    
+    if(ev.mini) startMini(ev);
+    else {
+      ev.variants.forEach(v => {
+        let b = document.createElement('button'); b.type='button'; b.className='mbtn';
+        b.innerHTML = v.label + '<small>' + v.desc + '</small>';
+        b.onclick = () => { let res = v.apply(); finishEvent(res); };
+        document.getElementById('mActions').appendChild(b);
+      });
+    }
+  } catch(e) { console.error(e); finishEvent('Ошибка'); }
+}
+
+function finishEvent(text) {
+  document.getElementById('mBody').innerHTML = '';
+  let r = document.createElement('div'); r.className='modal-desc'; r.style.color='#fff'; r.textContent=text;
+  document.getElementById('mBody').appendChild(r);
+  document.getElementById('mActions').innerHTML = '';
+  let b = document.createElement('button'); b.type='button'; b.className='mbtn gold'; b.textContent='Дальше';
+  b.onclick = () => { document.getElementById('overlay').classList.remove('open'); eventActiveFlag=false; state.eventActive=false; scheduleEvent(); checkAchievements(); save(); render(); };
+  document.getElementById('mActions').appendChild(b);
+  save(); render();
+}
+
+function startMini(ev) {
+  const body = document.getElementById('mBody'); body.innerHTML = '';
+  let d = document.createElement('div');
+  d.innerHTML = '<div class="mini-target" id="mt" style="height:60px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-weight:900;cursor:pointer;">ЖДИ...</div>';
+  body.appendChild(d);
+  let mt = d.querySelector('#mt');
+  
+  setTimeout(()=>{
+    mt.textContent = 'ЖМИ!';
+    mt.style.background = '#3a2a12'; mt.style.color = 'var(--gold)';
+    playSound('click');
+    let t = setTimeout(()=>{ mt.textContent = 'ПРОМАХ'; playSound('error'); setTimeout(()=>finishEvent(ev.applyLose()),600); }, 1500);
+    mt.onclick = () => { clearTimeout(t); mt.textContent = '✅'; playSound('success'); setTimeout(()=>finishEvent(ev.applyWin()),300); };
+  }, 900 + Math.random()*900);
+}
+
+const PERSONAS = [
+  {n:'Братишкин', p:'🔴', rep:85, style:'pro', msgR:['Салют, братишка! Заходи на огонек.'], msgD:['Слабовато, братан.'], msgP:['Слышал слухи, давай проверим?']},
+  {n:'Папич', p:'🔴', rep:95, style:'toxic', msgR:['Ну норм играешь. Погнали коллаб?'], msgD:['Что за кринж? Выключи стрим.'], msgP:['Го биф, лох. Или струсил?']},
+  {n:'Бустер', p:'🟣', rep:40, style:'pro', msgR:['Йоу! Слышал, ты топ. Держи мои наушники на тест!'], msgD:['Твой контент не качает.'], msgP:['Давай замутим рекламу?']},
+  {n:'Крипто-Гуру', p:'💸', rep:10, style:'scammer', msgR:['Бро, у меня схема на миллион. Заноси бабки, будет х10!'], msgD:['Ты не вписался в тему.'], msgP:['Деньги на бочку, партнер.']},
+  {n:'Скам-Бот 3000', p:'🤖', rep:5, style:'scammer', msgR:['СРОЧНО! Твой аккаунт взломают. Перейди по ссылке и заколлабься со мной.'], msgD:['Ошибка 404: твой контент плох.'], msgP:['Хочешь заработать миллион? Пиши!']},
+  {n:'Мелстрой', p:'🔴', rep:65, style:'prov', 
+   msgR:['Слышал, у тебя новая студия? Дай я ее сломаю. В хорошем смысле!', 'Красиво стримишь, давай че-нить сломаем?'], 
+   msgD:['Твой сетап — полный развал. Дай я его снесу.', 'Скучный стрим. Даже ломать нечего.'], 
+   msgP:['Слабо устроить стрим в разрушенной студии?', 'Го коллаб, я принесу кувалду.']},
+  {n:'Инстасамка', p:'🟣', rep:55, style:'prov', 
+   msgR:['За деньги — да, за твой контент — тоже да. Го коллаб?', 'Твой стрим, конечно, не инста, но ничего.'], 
+   msgD:['За деньги — да, за твой контент — нет. Скучно.', 'Твой эфир — нищий.'], 
+   msgP:['Го биф, чё слабо? Или за деньги сольешься?']},
+  {n:'Бэдкомедиан', p:'🔵', rep:80, style:'toxic', 
+   msgR:['Этот стрим — единственный, который я досмотрел. Зачет.', 'Твой контент не вызывает испанского стыда. Давай коллаб.'], 
+   msgD:['Твой стрим — это худшая комедия года. Я разнесу его.', 'Скучно, вторично, кринжово. Как всегда.', 'Я бы разобрал твой эфир по кадрам, но жалко времени.'], 
+   msgP:['Го биф? Я разнесу тебя в пух и прах, как твой любимый фильм.']},
+  {n:'Кузя', p:'🟢', rep:90, style:'pro', 
+   msgR:['О, годный контент. Уважаю.', 'Заходи на чай, обсудим тренды.'], 
+   msgD:['Раньше было лучше.', 'Скучно, молодежь.'], 
+   msgP:['Слышал, ты в топ выбился? Неплохо.']},
+  {n:'Дядя Вова', p:'🔵', rep:75, style:'pro', 
+   msgR:['Внучек, а ты молодец! Держи на мороженое.', 'Хороший стрим, мне понравилось.'], 
+   msgD:['Ой, да что ты понимаешь.', 'В наше время так не стримили.'], 
+   msgP:['А слабо в шахматы сыграть в прямом эфире?']},
+  {n:'Тролль 3000', p:'🔴', rep:0, style:'toxic', 
+   msgR:['АААА ПАМАГИТЕ Я ЗАБЛУДИЛСЯ'], 
+   msgD:['ТВОЙ СТРИМ ГАВНО, ЛОХ', 'УДАЛИ КАНАЛ'], 
+   msgP:['ДОКАЖИ ЧТО ТЫ НЕ БОТ']},
+  {n:'Аня Лис', p:'🟣', rep:70, style:'pro', 
+   msgR:['Твой войс такой уютный! Го коллаб?', 'Смотрю тебя перед сном.'], 
+   msgD:['Ты какой-то грустный сегодня.', 'Скучновато...'], 
+   msgP:['Может, сыграем во что-нибудь?']}
+];
+
+let inbox = [];
+let nextMsgAt = Date.now() + 60000;
+
+function maybeMsg() {
+  if(eventActiveFlag || inbox.length >= 2 || Date.now() < nextMsgAt) return;
+  let p = PERSONAS[Math.floor(Math.random()*PERSONAS.length)];
+  let type = Math.random() < 0.7 ? 'respect' : 'disrespect';
+  if (p.style === 'scammer') type = 'respect';
+  
+  let textArr = type === 'respect' ? p.msgR : p.msgD;
+  let text = textArr[Math.floor(Math.random()*textArr.length)];
+  
+  if(p.n === 'Бустер' && type === 'respect') inbox.push({persona:p, type, text, specialItem:'headphones'});
+  else inbox.push({persona:p, type, text});
+  
+  updateEnvelope();
+  nextMsgAt = Date.now() + 60000 + Math.random()*30000;
+}
+
+function updateEnvelope() {
+  let e = document.getElementById('envelope'), b = document.getElementById('envBadge');
+  if(inbox.length > 0) { e.classList.remove('hidden'); b.textContent = inbox.length; }
+  else { e.classList.add('hidden'); }
+}
+
+function openMessage() {
+  if(inbox.length === 0 || eventActiveFlag) return;
+  let m = inbox.shift(); updateEnvelope();
+  eventActiveFlag = true; state.eventActive = true;
+  playSound('success');
+  
+  let ov = document.getElementById('overlay'); ov.classList.add('open');
+  document.getElementById('mIcon').textContent = m.persona.p;
+  document.getElementById('mTitle').textContent = m.persona.n;
+  document.getElementById('mDesc').textContent = '"' + m.text + '"';
+  document.getElementById('mBody').innerHTML = ''; document.getElementById('mActions').innerHTML = '';
+  
+  let acts = document.getElementById('mActions');
+  
+  if(m.persona.style === 'scammer') {
+    let b1 = document.createElement('button'); b1.type='button'; b1.className='mbtn bad';
+    b1.innerHTML = '💸 Заколлабиться<small>Получить много денег, но потерять репутацию</small>';
+    b1.onclick = () => {
+      let scamMoney = Math.floor(income()*100 + 500);
+      state.money += scamMoney;
+      state.rep = Math.max(0, state.rep - 15);
+      state.scamCount++;
+      playSound('coin');
+      finishMsg(`💸 Ты связался с кидалой. Получено $${fmt(scamMoney)}, но репутация -15.`);
+    };
+    let b2 = document.createElement('button'); b2.type='button'; b2.className='mbtn good';
+    b2.innerHTML = '🛡 Отказаться<small>+5 репутации</small>';
+    b2.onclick = () => {
+      state.rep = Math.min(100, state.rep + 5);
+      finishMsg('🛡 Ты раскусил кидалу! +5 репутации.');
+    };
+    acts.appendChild(b1); acts.appendChild(b2);
+  } else {
+    if(m.specialItem) {
+      let b1 = document.createElement('button'); b1.type='button'; b1.className='mbtn good';
+      b1.innerHTML = '🤝 Взять наушники<small>Получить предмет</small>';
+      b1.onclick = () => {
+        addItem(m.specialItem);
+        state.rep = Math.min(100, state.rep+2);
+        finishMsg('🎧 Ты получил Наушники! +2 реп');
+      };
+      acts.appendChild(b1);
+    } else {
+      let b1 = document.createElement('button'); b1.type='button'; b1.className='mbtn good';
+      b1.innerHTML = '🤝 Коллаб<small>+аудитория</small>';
+      b1.onclick = () => {
+        let s=Math.floor(state.popularity*.05+40);
+        state.popularity+=s; state.branchSubs[state.active]+=Math.floor(s/B[state.active].popConv);
+        finishMsg('🤝 Коллаб! +аудитория');
+      };
+      acts.appendChild(b1);
+    }
+    
+    let b3 = document.createElement('button'); b3.type='button'; b3.className='mbtn bad';
+    b3.innerHTML = '⚔️ Устроить биф<small>Мини-игра. Риск потерять репутацию</small>';
+    b3.onclick = () => startBif(m);
+    acts.appendChild(b3);
+  }
+  
+  let b4 = document.createElement('button'); b4.type='button'; b4.className='mbtn';
+  b4.innerHTML = '😶 Игнорировать';
+  b4.onclick = () => { 
+    state.ignoredMsgs++; 
+    checkAchievements();
+    finishMsg('Проигнорировано.'); 
+  };
+  acts.appendChild(b4);
+}
+
+let bifAnimId = null;
+let bifState = { hits: 0, misses: 0, pos: 0, dir: 1, speed: 1.2, zoneStart: 40, zoneEnd: 60, m: null };
+
+function startBif(m) {
+  bifState.m = m;
+  bifState.hits = 0;
+  bifState.misses = 0;
+  bifState.pos = 0;
+  bifState.dir = 1;
+  bifState.speed = 1.2;
+  
+  let body = document.getElementById('mBody'); body.innerHTML = '';
+  let d = document.createElement('div');
+  d.innerHTML = `
+    <div class="modal-desc" style="text-align:center;">Биф с ${m.persona.n}.<br>Попади в зону 3 раза!</div>
+    <div class="bif-stats">
+      <span>Попадания: <span class="hit-text" id="bif-hits">0</span>/3</span>
+      <span>Промахи: <span class="miss-text" id="bif-miss">0</span>/2</span>
+    </div>
+    <div class="bif-container">
+      <div class="bif-track" id="bif-track">
+        <div class="bif-zone" id="bif-zone"></div>
+        <div class="bif-cursor" id="bif-cursor"></div>
+      </div>
+    </div>
+    <button class="bif-btn" id="bif-click">ЖМИ!</button>
+  `;
+  body.appendChild(d);
+  
+  let track = document.getElementById('bif-track');
+  let zone = document.getElementById('bif-zone');
+  let cursor = document.getElementById('bif-cursor');
+  
+  let zoneWidth = Math.max(20, 30 - (m.persona.rep / 5) + (state.rep / 10));
+  let zoneStart = 50 - (zoneWidth / 2);
+  let zoneEnd = 50 + (zoneWidth / 2);
+  
+  zone.style.left = zoneStart + '%';
+  zone.style.width = zoneWidth + '%';
+  
+  function animate() {
+    if (bifState.hits >= 3 || bifState.misses >= 2) return;
+    
+    bifState.pos += bifState.speed * bifState.dir;
+    if (bifState.pos >= 100) { bifState.pos = 100; bifState.dir = -1; }
+    if (bifState.pos <= 0) { bifState.pos = 0; bifState.dir = 1; }
+    
+    cursor.style.left = bifState.pos + '%';
+    bifAnimId = requestAnimationFrame(animate);
+  }
+  
+  animate();
+  
+  document.getElementById('bif-click').onclick = () => {
+    let inZone = bifState.pos >= zoneStart && bifState.pos <= zoneEnd;
+    if (inZone) {
+      bifState.hits++;
+      playSound('click');
+      document.getElementById('bif-hits').textContent = bifState.hits;
+      bifState.speed += 0.3;
+      if (bifState.hits >= 3) {
+        cancelAnimationFrame(bifAnimId);
+        resolveBif(m, true);
+      }
+    } else {
+      bifState.misses++;
+      playSound('error');
+      document.getElementById('bif-miss').textContent = bifState.misses;
+      if (bifState.misses >= 2) {
+        cancelAnimationFrame(bifAnimId);
+        resolveBif(m, false);
+      }
+    }
+  };
+}
+
+function resolveBif(m, isWin) {
+  let popGain = Math.floor(state.popularity * 0.08 + 50);
+  state.popularity += popGain;
+  state.branchSubs[state.active] += Math.floor(popGain/B[state.active].popConv);
+  
+  let text = '';
+  if(isWin) {
+    playSound('success');
+    state.bifWins++;
+    if(m.persona.n === 'Папич') state.bifWinsPapich++;
+    if(m.persona.rep < 40) state.lastBifToxic = true;
+
+    if(m.persona.rep >= 70) { state.rep = Math.min(100, state.rep + 3); text = `⚔️ Ты выиграл биф с уважаемым! +аудитория, +3 репутации`; }
+    else if(m.persona.rep >= 40) { state.rep = Math.min(100, state.rep + 5); text = `⚔️ Победа! +аудитория, +5 репутации`; }
+    else { state.rep = Math.min(100, state.rep + 8); text = `⚔️ Ты затопил токсика! +аудитория, +8 репутации`; }
+  } else {
+    playSound('error');
+    state.bifLoses++;
+    state.lastBifToxic = false;
+    
+    if(m.persona.rep >= 70) { state.rep = Math.max(0, state.rep - 12); text = `💀 Проиграл уважаемому. +аудитория (скандал), -12 репутации`; }
+    else if(m.persona.rep >= 40) { state.rep = Math.max(0, state.rep - 6); text = `💀 Проиграл. +аудитория, -6 репутации`; }
+    else { state.rep = Math.max(0, state.rep - 3); text = `💀 Проиграл токсику. +аудитория, -3 репутации`; }
+  }
+  finishMsg(text);
+}
+
+function finishMsg(text) {
+  document.getElementById('mBody').innerHTML = ''; document.getElementById('mActions').innerHTML = '';
+  let r = document.createElement('div'); r.className='modal-desc'; r.style.color='#fff'; r.textContent=text;
+  document.getElementById('mBody').appendChild(r);
+  let b = document.createElement('button'); b.type='button'; b.className='mbtn gold'; b.textContent='Закрыть';
+  b.onclick = () => { document.getElementById('overlay').classList.remove('open'); eventActiveFlag=false; state.eventActive=false; checkAchievements(); save(); render(); };
+  document.getElementById('mActions').appendChild(b);
+  save(); render();
+}
+
+function render() {
+  try {
+    let b = B[state.active];
+    let {r,i} = rank(state.popularity);
+    let brIdx = branchRankIndex(state.active, state.branchSubs[state.active]);
+    let xpNeed = state.level * 100;
+    
+    document.getElementById('subs').textContent = fmt(state.popularity);
+    document.getElementById('money').textContent = '$' + fmt(state.money);
+    document.getElementById('rep').textContent = Math.floor(state.rep);
+    document.getElementById('repStatus').textContent = repStatus(state.rep).t;
+    document.getElementById('repStatus').style.color = repStatus(state.rep).c;
+    document.getElementById('income').textContent = '$' + fmt(income()) + '/с';
+    
+    document.getElementById('rank').textContent = r[1] + ' ' + r[0];
+    let pp = r[3] ? ((state.popularity - r[2]) / (r[3] - r[2])) * 100 : 100;
+    document.getElementById('popfill').style.width = Math.max(0, Math.min(100, pp)) + '%';
+    
+    document.getElementById('level').textContent = state.level;
+    
+    document.getElementById('lvl-content').textContent = state.skills.content;
+    document.getElementById('lvl-management').textContent = state.skills.management;
+    document.getElementById('lvl-media').textContent = state.skills.media;
+    
+    let hasSp = state.sp > 0;
+    if (hasSp) {
+      document.getElementById('sp-display').style.display = 'inline-block';
+      document.getElementById('sp').textContent = state.sp;
+      document.getElementById('skill-content').classList.add('can-upgrade');
+      document.getElementById('skill-management').classList.add('can-upgrade');
+      document.getElementById('skill-media').classList.add('can-upgrade');
+    } else {
+      document.getElementById('sp-display').style.display = 'none';
+      document.getElementById('skill-content').classList.remove('can-upgrade');
+      document.getElementById('skill-management').classList.remove('can-upgrade');
+      document.getElementById('skill-media').classList.remove('can-upgrade');
+    }
+
+    document.getElementById('xpfill').style.width = Math.min(100, state.xp/xpNeed*100) + '%';
+    
+    state.maxEnergy = getMaxEnergy();
+    document.getElementById('energy-text-label').textContent = Math.floor(state.energy)+'/'+state.maxEnergy;
+    document.getElementById('energy-text-hud').textContent = Math.floor(state.energy)+' / '+state.maxEnergy;
+    let ep = (state.energy / state.maxEnergy) * 100;
+    document.getElementById('energyfill').style.width = ep + '%';
+    
+    document.getElementById('branchRank').textContent = b.rankNames[brIdx];
+    document.getElementById('branchMetricLabel').textContent = b.metric;
+    document.getElementById('branchSubs').textContent = fmt(state.branchSubs[state.active]);
+    document.getElementById('viewers-hud').textContent = fmt(state.branchSubs[state.active]);
+    
+    let hours = Math.floor(state.streamTime / 3600);
+    let mins = Math.floor((state.streamTime % 3600) / 60);
+    let secs = state.streamTime % 60;
+    document.getElementById('stream-timer').textContent = 
+      String(hours).padStart(2,'0')+':'+String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0');
+    
+    let now = Date.now();
+    let actionCost = getActionCost();
+    let mainBtn = document.getElementById('mainAction');
+    
+    if(now < state.actionEndTime) {
+      mainBtn.disabled = true;
+      let progress = 100 - ((state.actionEndTime - now) / 4000 * 100);
+      mainBtn.style.setProperty('--progress', progress + '%');
+      mainBtn.textContent = 'В ЭФИРЕ...';
+    } else {
+      mainBtn.style.setProperty('--progress', '0%');
+      mainBtn.disabled = state.energy < actionCost || state.eventActive;
+      mainBtn.textContent = {stream:'СТРИМ',tiktok:'СНЯТЬ',tg:'ПОСТ'}[state.active] + ` (-${actionCost}⚡)`;
+    }
+    
+    let clickBtn = document.getElementById('clickAction');
+    if(now - state.lastTap < 1500) {
+      clickBtn.style.opacity = 0.5;
+      clickBtn.textContent = 'ЖДИ...';
+    } else {
+      clickBtn.style.opacity = 1;
+      clickBtn.textContent = `⚡ ЗАРЯД (+${getTapEnergy()})`;
+    }
+    clickBtn.disabled = state.eventActive;
+    
+    scene();
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.branch === state.active));
+    
+    let up = document.getElementById('upgrades'); up.innerHTML = '';
+    b.up.forEach((u,i) => {
+      let l = state.levels[state.active][i] || 0;
+      let c = Math.floor(u[2] * Math.pow(1.25, l) + (l * l * 50));
+      let lock = u[5] && state.rep < u[5];
+      let isMax = l >= 30;
+      let d = document.createElement('div'); d.className = 'card';
+      d.innerHTML = `<div class="card-main"><div class="card-title">${u[0]} [ур.${l}${isMax?' MAX':''}]</div><div class="card-desc">${u[1]}${u[5]?' • 🔒 реп '+u[5]:''}</div></div><button type="button" class="buy" ${(state.money<c||lock||state.eventActive||isMax)?'disabled':''}>${lock?'🔒':isMax?'MAX':fmt(c)+'$'}</button>`;
+      d.querySelector('button').onclick = () => buy(i);
+      up.appendChild(d);
+    });
+    
+    let q = document.getElementById('quests'); q.innerHTML = '';
+    let qs = [['stream','5 стримов',5,500],['tiktok','8 роликов',8,800],['tg','6 постов',6,700]];
+    qs.forEach(x => {
+      let done = state.quests[x[0]];
+      let d = document.createElement('div'); d.className = 'card';
+      d.innerHTML = `<div class="card-main"><div class="card-title">${x[1]}</div><div class="card-desc">${Math.min(done,x[2])}/${x[2]} • $${x[3]}</div></div><button type="button" class="buy" ${(done<x[2]||state.eventActive)?'disabled':''}>ЗАБРАТЬ</button>`;
+      if(done >= x[2]) d.querySelector('button').onclick = () => { state.money+=x[3]; playSound('coin'); state.quests[x[0]]-=x[2]; gainXP(40); save(); render(); };
+      q.appendChild(d);
+    });
+    
+    checkRebrand();
+  } catch(e) { console.error("Render error:", e); }
+}
+
+function showToast(t) {
+  let e = document.getElementById('toast'); e.textContent = t; e.classList.add('show');
+  clearTimeout(showToast.t); showToast.t = setTimeout(() => e.classList.remove('show'), 2500);
+}
+
+document.body.addEventListener('click', initAudio, { once: true });
+document.getElementById('muteBtn').onclick = (e) => {
+  e.stopPropagation();
+  isMuted = !isMuted;
+  e.target.textContent = isMuted ? '🔇' : '🔊';
+};
+
+document.querySelectorAll('.tab').forEach(x => x.onclick = () => { 
+  try {
+    if(state.eventActive) return; 
+    state.active = x.dataset.branch; 
+    playSound('click');
+    changeWidget(); 
+    save(); 
+    render(); 
+  } catch(e) { console.error(e); }
+});
+
+document.getElementById('mainAction').onclick = doAction;
+document.getElementById('clickAction').onclick = clicker;
+document.getElementById('envelope').onclick = openMessage;
+document.getElementById('invBtn').onclick = openInventory;
+document.getElementById('achBtn').onclick = openAchievements;
+document.getElementById('storyBtn').onclick = openStory;
+document.getElementById('rebrandBtn').onclick = openRebrandMenu;
+
+setInterval(() => {
+  let now = Date.now();
+  let mainBtn = document.getElementById('mainAction');
+  if(now < state.actionEndTime) {
+    let progress = 100 - ((state.actionEndTime - now) / 4000 * 100);
+    mainBtn.style.setProperty('--progress', progress + '%');
+    mainBtn.textContent = 'В ЭФИРЕ...';
+  } else if (mainBtn.textContent === 'В ЭФИРЕ...') {
+    mainBtn.style.setProperty('--progress', '0%');
+    render();
+  }
+  
+  let clickBtn = document.getElementById('clickAction');
+  if(now - state.lastTap < 1500) {
+    clickBtn.style.opacity = 0.5;
+    clickBtn.textContent = 'ЖДИ...';
+  } else if (clickBtn.textContent === 'ЖДИ...') {
+    clickBtn.style.opacity = 1;
+    clickBtn.textContent = `⚡ ЗАРЯД (+${getTapEnergy()})`;
+  }
+}, 100);
+
+setInterval(() => {
+  if(!state.eventActive) {
+    state.energy = Math.min(state.maxEnergy, state.energy + getRegen());
+    let inc = income();
+    state.money += inc;
+    state.totalEarned += inc;
+    state.streamTime++;
+    maybeEvent();
+    maybeMsg();
+    save(); render();
+  }
+}, 1000);
+
+setInterval(spawnWidgetMsg, 1200);
+
+render(); updateEnvelope();
+</script>
+</body>
+</html>
